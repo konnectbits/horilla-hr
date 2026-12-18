@@ -10,6 +10,8 @@ import socket
 import sys
 import threading
 import time
+import traceback
+import urllib.error
 import urllib.request
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -35,6 +37,15 @@ def _setup_logging(app_dir: Path) -> logging.Logger:
     log_dir = app_dir / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / "horilla-desktop.log"
+
+    # In PyInstaller console=False builds on Windows, sys.stdout/stderr are None.
+    # Redirect them so libraries calling sys.stdout.write() or isatty() do not crash.
+    if sys.stdout is None or sys.stderr is None:
+        stream = open(log_file, "a", encoding="utf-8", buffering=1)
+        if sys.stdout is None:
+            sys.stdout = stream
+        if sys.stderr is None:
+            sys.stderr = stream
 
     logger = logging.getLogger("horilla.desktop")
     logger.setLevel(logging.INFO)
@@ -225,6 +236,34 @@ def _loading_html(status: LicenseStatus) -> str:
 </html>"""
 
 
+def _error_html(error_text: str, log_path: Path) -> str:
+    err_safe = html.escape(error_text)
+    log_safe = html.escape(str(log_path))
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: #0f172a; color: #e2e8f0; padding: 32px; margin: 0; }}
+  .card {{ background: #1e293b; border: 1px solid #ef4444; border-radius: 12px;
+           padding: 24px; max-width: 820px; margin: 24px auto; }}
+  h2 {{ margin: 0 0 8px; color: #f87171; font-size: 20px; }}
+  p {{ color: #cbd5e1; font-size: 13px; }}
+  pre {{ background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+         padding: 14px; overflow-x: auto; font-size: 12px; color: #fca5a5; white-space: pre-wrap; }}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h2>Horilla HR failed to start</h2>
+    <p>Log file: <code>{log_safe}</code></p>
+    <pre>{err_safe}</pre>
+  </div>
+</body>
+</html>"""
+
+
 def main() -> None:
     import webview
 
@@ -241,6 +280,7 @@ def main() -> None:
     lan_ips = _get_lan_ips() if lan_access else []
     base_url = f"http://127.0.0.1:{port}"
     server_started = threading.Event()
+    startup_error: list[str] = []
 
     def start_django_server() -> None:
         try:
@@ -259,6 +299,8 @@ def main() -> None:
             logger.info("Serving Horilla HR on %s:%s (lan_ips=%s)", bind_host, port, lan_ips)
             serve(application, host=bind_host, port=port, threads=8, _quiet=True)
         except Exception:
+            err = traceback.format_exc()
+            startup_error.append(err)
             logger.exception("Fatal error starting Horilla HR backend")
 
     class DesktopApi:
@@ -268,15 +310,22 @@ def main() -> None:
                 threading.Thread(target=start_django_server, daemon=True).start()
                 if _wait_for_server(base_url, timeout=60):
                     return {"valid": True, "url": base_url}
-                return {"valid": False, "reason": "Activated, but backend failed to start. Check logs."}
+                reason = startup_error[0] if startup_error else "Activated, but backend failed to start. Check logs."
+                return {"valid": False, "reason": reason}
             return {"valid": False, "reason": res.reason}
 
-    def _wait_for_server(url: str, timeout: float = 90.0) -> bool:
+    def _wait_for_server(url: str, timeout: float = 120.0) -> bool:
         deadline = time.time() + timeout
         while time.time() < deadline:
+            if startup_error:
+                return False
             try:
                 with urllib.request.urlopen(url, timeout=2):
                     return True
+            except urllib.error.HTTPError as exc:
+                if exc.code < 500:
+                    return True
+                time.sleep(0.35)
             except Exception:
                 time.sleep(0.35)
         return False
@@ -298,8 +347,11 @@ def main() -> None:
         )
 
         def on_loaded() -> None:
-            if _wait_for_server(base_url, timeout=90):
+            if _wait_for_server(base_url, timeout=120):
                 window.load_url(base_url)
+            else:
+                msg = startup_error[0] if startup_error else "Timed out waiting for Horilla HR server to respond."
+                window.load_html(_error_html(msg, app_dir / "logs" / "horilla-desktop.log"))
 
         webview.start(on_loaded)
     else:

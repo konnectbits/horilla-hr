@@ -10,11 +10,62 @@ datas = []
 binaries = []
 hiddenimports = []
 
-for pkg in ("en_core_web_sm", "spacy", "thinc", "preshed", "whitenoise", "webview", "waitress"):
-    d, b, h = collect_all(pkg)
-    datas += d
-    binaries += b
-    hiddenimports += h
+# Collect full packages (data files, templates, submodules, binaries) for third-party deps
+COLLECT_PKGS = (
+    "en_core_web_sm",
+    "spacy",
+    "thinc",
+    "preshed",
+    "whitenoise",
+    "webview",
+    "waitress",
+    "django",
+    "notifications",
+    "mathfilters",
+    "corsheaders",
+    "simple_history",
+    "django_filters",
+    "widget_tweaks",
+    "auditlog",
+    "django_apscheduler",
+    "apscheduler",
+    "axes",
+    "rest_framework",
+    "rest_framework_simplejwt",
+    "drf_yasg",
+    "import_export",
+    "storages",
+    "xhtml2pdf",
+    "reportlab",
+    "svglib",
+    "bleach",
+    "tinycss2",
+    "bs4",
+    "openpyxl",
+    "xlsxwriter",
+    "fitz",
+    "pyzk",
+    "geopy",
+    "phonenumbers",
+    "pycountry",
+    "arabic_reshaper",
+    "bidi",
+    "rapidfuzz",
+    "PIL",
+    "environ",
+    "cryptography",
+    "requests",
+    "sentry_sdk",
+)
+
+for pkg in COLLECT_PKGS:
+    try:
+        d, b, h = collect_all(pkg)
+        datas += d
+        binaries += b
+        hiddenimports += h
+    except Exception:
+        pass
 
 # Bundle Django project apps, templates, staticfiles, and locales
 APP_DIRS = [
@@ -40,6 +91,12 @@ for folder in APP_DIRS:
 hiddenimports += [
     "desktop.desktop_settings",
     "desktop.licensing",
+    "horilla.urls",
+    "horilla.wsgi",
+    "horilla.settings",
+    "horilla.settings.base",
+    "horilla.settings.addons",
+    "horilla.settings.security",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
