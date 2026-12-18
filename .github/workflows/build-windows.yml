@@ -45,5 +45,5 @@ jobs:
       - name: Upload Windows x64 Installer
         uses: actions/upload-artifact@v4
         with:
-          name: HorillaHR-Setup-x64
-          path: desktop/Output/HorillaHR-Setup-x64.exe
+          name: KonnectbitHRM-Setup-x64
+          path: desktop/Output/KonnectbitHRM-Setup-x64.exe

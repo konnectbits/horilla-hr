@@ -157,7 +157,7 @@ def _activation_html(status: LicenseStatus) -> str:
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Horilla HR — Activation Required</title>
+<title>KonnectbitHRM — Activation Required</title>
 <style>
   body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
          background: #0f172a; color: #e2e8f0; display: flex; align-items: center;
@@ -181,7 +181,7 @@ def _activation_html(status: LicenseStatus) -> str:
 </head>
 <body>
   <div class="card">
-    <h1>Horilla HR — License Activation</h1>
+    <h1>KonnectbitHRM — License Activation</h1>
     <p>{reason_safe}</p>
     <p>Send your Machine ID below to your vendor to receive a license key:</p>
     <div class="box">{mid_safe}</div>
@@ -230,7 +230,7 @@ def _loading_html(status: LicenseStatus) -> str:
 </head>
 <body>
   <div class="spinner"></div>
-  <h2>Starting Horilla HR...</h2>
+  <h2>Starting KonnectbitHRM...</h2>
   <p>{badge}</p>
 </body>
 </html>"""
@@ -256,7 +256,7 @@ def _error_html(error_text: str, log_path: Path) -> str:
 </head>
 <body>
   <div class="card">
-    <h2>Horilla HR failed to start</h2>
+    <h2>KonnectbitHRM failed to start</h2>
     <p>Log file: <code>{log_safe}</code></p>
     <pre>{err_safe}</pre>
   </div>
@@ -333,9 +333,9 @@ def main() -> None:
     if status.valid:
         lan_suffix = f" | LAN: http://{lan_ips[0]}:{port}" if (lan_access and lan_ips) else ""
         title = (
-            f"Horilla HR — Trial ({status.days_remaining} day(s) left){lan_suffix}"
+            f"KonnectbitHRM — Trial ({status.days_remaining} day(s) left){lan_suffix}"
             if status.mode == "trial"
-            else f"Horilla HR — {status.licensed_to or 'Licensed'}{lan_suffix}"
+            else f"KonnectbitHRM — {status.licensed_to or 'Licensed'}{lan_suffix}"
         )
         threading.Thread(target=start_django_server, daemon=True).start()
         window = webview.create_window(
@@ -356,7 +356,7 @@ def main() -> None:
         webview.start(on_loaded)
     else:
         window = webview.create_window(
-            "Horilla HR — Activation Required",
+            "KonnectbitHRM — Activation Required",
             html=_activation_html(status),
             js_api=DesktopApi(),
             width=640,

@@ -22,7 +22,7 @@ from cryptography.hazmat.primitives import serialization
 TRIAL_DAYS = 30
 SECONDS_PER_DAY = 86400
 CLOCK_ROLLBACK_TOLERANCE_SECONDS = 3600  # 1 hour tolerance for DST/NTP adjustments
-REGISTRY_SUBKEY = r"Software\HorillaHR"
+REGISTRY_SUBKEY = r"Software\KonnectbitHRM"
 REGISTRY_VALUE = "TrialState"
 
 # Replace this placeholder with your generated Ed25519 public key (raw 32 bytes, base64-encoded)
@@ -61,7 +61,7 @@ def get_app_data_dir() -> Path:
         base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
     else:
         base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
-    app_dir = base / "HorillaHR"
+    app_dir = base / "KonnectbitHRM"
     app_dir.mkdir(parents=True, exist_ok=True)
     return app_dir
 
@@ -91,7 +91,7 @@ def get_machine_id() -> str:
 
 
 def _derive_fernet(machine_id: str) -> Fernet:
-    raw = hashlib.sha256(f"HorillaHR-Trial-v1::{machine_id}".encode("utf-8")).digest()
+    raw = hashlib.sha256(f"KonnectbitHRM-Trial-v1::{machine_id}".encode("utf-8")).digest()
     return Fernet(base64.urlsafe_b64encode(raw))
 
 
