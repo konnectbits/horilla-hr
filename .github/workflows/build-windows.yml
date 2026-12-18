@@ -1,0 +1,49 @@
+name: Build Windows 64-bit Installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*-desktop"
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 (x64)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: "x64"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r desktop/requirements-desktop.txt
+
+      - name: Collect static files
+        env:
+          SECRET_KEY: "ci-build-time-collectstatic-key-only"
+          DEBUG: "True"
+        run: |
+          python manage.py collectstatic --noinput
+
+      - name: Build PyInstaller bundle
+        env:
+          HORILLA_LICENSE_PUBKEY: ${{ secrets.HORILLA_LICENSE_PUBKEY }}
+        run: |
+          pyinstaller desktop/horilla.spec --distpath desktop/dist --workpath desktop/build --noconfirm
+
+      - name: Build Inno Setup installer
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" desktop\installer.iss
+
+      - name: Upload Windows x64 Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorillaHR-Setup-x64
+          path: desktop/Output/HorillaHR-Setup-x64.exe

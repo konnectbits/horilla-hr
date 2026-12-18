@@ -165,3 +165,10 @@ perm_baseline*.json
 
 # Installation-intelligence scheduler lock (created at runtime)
 .horilla-telemetry/
+
+# Desktop packaging & private signing keys
+!desktop/horilla.spec
+desktop/private_key.pem
+desktop/dist/
+desktop/build/
+desktop/Output/

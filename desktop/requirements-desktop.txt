@@ -1,0 +1,4 @@
+# Additional dependencies for Windows 64-bit desktop packaging
+pywebview>=5.3,<6
+waitress>=3.0.2,<4
+pyinstaller>=6.11,<7
